@@ -18,3 +18,6 @@ data.json
 
 # local developer scripts
 deployLocally.js
+
+# nix
+.direnv

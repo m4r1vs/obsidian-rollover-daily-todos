@@ -1,5 +1,4 @@
-import { Setting, PluginSettingTab } from "obsidian";
-import { getDailyNoteSettings } from "obsidian-daily-notes-interface";
+import { PluginSettingTab, Setting } from "obsidian";
 
 export default class RolloverSettingTab extends PluginSettingTab {
   constructor(app, plugin) {
@@ -7,144 +6,60 @@ export default class RolloverSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
-  async getTemplateHeadings() {
-    const { template } = getDailyNoteSettings();
-    if (!template) return [];
-
-    let file = this.app.vault.getAbstractFileByPath(template);
-
-    if (file === null) {
-      file = this.app.vault.getAbstractFileByPath(template + ".md");
-    }
-
-    if (file === null) {
-      // file not available, no template-heading can be returned
-      return [];
-    }
-
-    const templateContents = await this.app.vault.read(file);
-    const allHeadings = Array.from(templateContents.matchAll(/#{1,} .*/g)).map(
-      ([heading]) => heading
+  display() {
+    this.containerEl.empty();
+    this.addText(
+      "todoHeading",
+      "Todo heading",
+      "The heading that holds your todos, for example “# TODOs”. Its subheadings are carried over with their todos. Open todos from elsewhere in the note are collected directly below it. If empty, every todo goes below the same heading as before."
     );
-    return allHeadings;
+    this.addText(
+      "ignoredHeadings",
+      "Ignored headings",
+      "Todos below these headings are left alone. Separate several with commas."
+    );
+    this.addToggle(
+      "deleteOnComplete",
+      "Remove todos from the previous note",
+      "Moves the todos instead of copying them, and removes headings that end up empty. A todo with finished subtodos stays behind, marked with [>], so that the day still shows what was done."
+    );
+    this.addToggle(
+      "removeEmptyTodos",
+      "Drop empty todos",
+      "Checkboxes without text are not rolled over."
+    );
+    this.addToggle(
+      "rolloverOnFileCreate",
+      "Roll over automatically",
+      "Once a day, as soon as today's note exists. Otherwise only with the command “Rollover todos now”."
+    );
+    this.addText(
+      "doneStatusMarkers",
+      "Done status markers",
+      "Checkboxes with one of these characters are finished. [>] always counts as finished here."
+    );
   }
 
-  async display() {
-    const templateHeadings = await this.getTemplateHeadings();
+  async set(key, value) {
+    this.plugin.settings[key] = value;
+    await this.plugin.saveSettings();
+  }
 
-    this.containerEl.empty();
+  addText(key, name, description) {
     new Setting(this.containerEl)
-      .setName("Template heading")
-      .setDesc("Which heading from your template should the todos go under")
-      .addDropdown((dropdown) =>
-        dropdown
-          .addOptions({
-            ...templateHeadings.reduce((acc, heading) => {
-              acc[heading] = heading;
-              return acc;
-            }, {}),
-            none: "None",
-          })
-          .setValue(this.plugin?.settings.templateHeading)
-          .onChange((value) => {
-            this.plugin.settings.templateHeading = value;
-            this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(this.containerEl)
-      .setName("Delete todos from previous day")
-      .setDesc(
-        `Once todos are found, they are added to Today's Daily Note. If successful, they are deleted from Yesterday's Daily note. Enabling this is destructive and may result in lost data. Keeping this disabled will simply duplicate them from yesterday's note and place them in the appropriate section. Note that currently, duplicate todos will be deleted regardless of what heading they are in, and which heading you choose from above.`
-      )
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.deleteOnComplete || false)
-          .onChange((value) => {
-            this.plugin.settings.deleteOnComplete = value;
-            this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(this.containerEl)
-      .setName("Remove empty todos in rollover")
-      .setDesc(
-        `If you have empty todos, they will not be rolled over to the next day.`
-      )
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.removeEmptyTodos || false)
-          .onChange((value) => {
-            this.plugin.settings.removeEmptyTodos = value;
-            this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(this.containerEl)
-      .setName("Roll over children of todos")
-      .setDesc(
-        `By default, only the actual todos are rolled over. If you add nested Markdown-elements beneath your todos, these are not rolled over but stay in place, possibly altering the logic of your previous note. This setting allows for also migrating the nested elements.`
-      )
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin.settings.rolloverChildren || false)
-          .onChange((value) => {
-            this.plugin.settings.rolloverChildren = value;
-            this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(this.containerEl)
-      .setName("Automatic rollover on daily note open")
-      .setDesc(
-        `If enabled, the plugin will automatically rollover todos when you open a daily note.`
-      )
-      .addToggle((toggle) =>
-        toggle
-          // Default to true if the setting is not set
-          .setValue(
-            this.plugin.settings.rolloverOnFileCreate === undefined ||
-              this.plugin.settings.rolloverOnFileCreate === null
-              ? true
-              : this.plugin.settings.rolloverOnFileCreate
-          )
-          .onChange((value) => {
-            console.log(value);
-            this.plugin.settings.rolloverOnFileCreate = value;
-            this.plugin.saveSettings();
-            this.plugin.loadData().then((value) => console.log(value));
-          })
-      );
-
-    new Setting(this.containerEl)
-      .setName("Done status markers")
-      .setDesc(
-        `Characters that represent done status in checkboxes. Default is "xX-". Add any characters that should be considered as marking a task complete.`
-      )
+      .setName(name)
+      .setDesc(description)
       .addText((text) =>
-        text
-          .setValue(this.plugin.settings.doneStatusMarkers || "xX-")
-          .onChange((value) => {
-            this.plugin.settings.doneStatusMarkers = value;
-            this.plugin.saveSettings();
-          })
+        text.setValue(this.plugin.settings[key]).onChange((value) => this.set(key, value))
       );
+  }
+
+  addToggle(key, name, description) {
     new Setting(this.containerEl)
-      .setName("Add extra blank line between Heading and Todos")
-      .setDesc(`Whether to add an extra blank line between the selected Heading and the rolled over todos. This will only work in combination with a configured Template Heading.`)
-      .addToggle((toggle) => 
-        toggle
-          .setValue(
-            this.plugin.settings
-              .leadingNewLine === undefined || 
-              this.plugin.settings.leadingNewLine === null 
-              ? true 
-              : this.plugin.settings.leadingNewLine
-          )
-          .onChange((value) => {
-            this.plugin.settings.leadingNewLine = value;
-            this.plugin.saveSettings();
-          })
+      .setName(name)
+      .setDesc(description)
+      .addToggle((toggle) =>
+        toggle.setValue(this.plugin.settings[key]).onChange((value) => this.set(key, value))
       );
   }
 }

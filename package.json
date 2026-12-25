@@ -1,13 +1,14 @@
 {
   "name": "obsidian-rollover-daily-todos",
-  "version": "1.2.0",
-  "description": "This Obsidian.md plugin rolls over incomplete TODOs from the previous daily note to today's daily note. (https://obsidian.md)",
+  "version": "2.0.0",
+  "description": "Moves open todos from the previous daily note to today's and keeps their headings and nesting. A fork of Rollover Daily Todos by Lukas Mölschl and Matthew Sessions.",
   "main": "main.js",
   "scripts": {
     "dev": "rollup -c -w",
     "build": "rollup -c --environment BUILD:production",
-    "test": "vitest",
-    "format": "prettier --write ."
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "install-vault": "node install.mjs"
   },
   "cspell": {
     "words": [

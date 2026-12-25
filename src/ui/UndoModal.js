@@ -1,71 +1,45 @@
-import { Modal, Setting } from 'obsidian'
+import { Modal, Notice, Setting } from "obsidian";
 
 export default class UndoModal extends Modal {
   constructor(plugin) {
-    super(plugin.app)
-    this.plugin = plugin
+    super(plugin.app);
+    this.plugin = plugin;
   }
 
-  async parseDay(day) {
-    const { file, oldContent } = day
-    let currentContent = await this.plugin.app.vault.read(file)
+  onOpen() {
+    const { contentEl, plugin } = this;
+    this.setTitle("Undo last rollover");
+    contentEl.createEl("p", { text: "These notes go back to how they were before the rollover:" });
+    const list = contentEl.createEl("ul");
+    for (const { file } of plugin.undoHistory.changes) list.createEl("li", { text: file.path });
+    new Setting(contentEl).addButton((button) =>
+      button
+        .setButtonText("Undo rollover")
+        .setCta()
+        .onClick(async () => {
+          this.close();
+          await this.undo();
+        })
+    );
+  }
 
-    const oldContentLineCount = oldContent.split('\n').length
-    const currentContentLineCount = currentContent.split('\n').length
-    const diff = Math.abs(oldContentLineCount - currentContentLineCount)
-
-    let s = ''
-    if (oldContentLineCount > currentContentLineCount) {
-      s = `- ${file.basename}.${file.extension}: add ${diff} line${diff.length > 1 ? 's':''}.`
-    } else if (oldContentLineCount < currentContentLineCount) {
-      s = `- ${file.basename}.${file.extension}: remove ${diff} line${diff.length > 1 ? 's':''}.`
-    } else {
-      if (oldContent == currentContent) {
-        s = `- ${file.basename}.${file.extension}: will not be modified.`
-      } else {
-        s = `- ${file.basename}.${file.extension}: will be modified to its previous state, with the same number of lines (but different content).`
+  async undo() {
+    const { vault } = this.app;
+    const { changes } = this.plugin.undoHistory;
+    // All or nothing: undoing only one of the notes would lose todos.
+    for (const { file, after } of changes) {
+      if ((await vault.read(file)) !== after) {
+        new Notice(`${file.basename} was changed since the rollover. Nothing was undone.`, 10000);
+        return;
       }
     }
-
-    return s
-  }
-
-  async confirmUndo(undoHistoryInstance) {
-    await this.plugin.app.vault.modify(undoHistoryInstance.today.file, undoHistoryInstance.today.oldContent);
-    if (undoHistoryInstance.previousDay.file != undefined) {
-      await this.plugin.app.vault.modify(undoHistoryInstance.previousDay.file, undoHistoryInstance.previousDay.oldContent);
-    }
-    this.plugin.undoHistory = []
-  }
-
-  async onOpen() {
-    let { contentEl, plugin } = this
-    contentEl.createEl('h3', { text: 'Undo last rollover' });
-    contentEl.createEl('div', { text: 'A single rollover command can be undone, which will load the state of the two files modified (or 1 if the delete option is toggled off) before the rollover first occurred. Any text you may have added from those file(s) during that time may be deleted.' });
-    contentEl.createEl('div', { text: 'Note that rollover actions can only be undone for up to 2 minutes after the command occurred, and will be removed from history if the app closes.' })
-    contentEl.createEl('h4', { text: 'Changes made with undo:' })
-
-    const undoHistoryInstance = plugin.undoHistory[0]
-    let modTextArray = [await this.parseDay(undoHistoryInstance.today)]
-    if (undoHistoryInstance.previousDay.file != undefined) {
-      modTextArray.push(await this.parseDay(undoHistoryInstance.previousDay))
-    }
-    modTextArray.forEach(txt => {
-      contentEl.createEl('div', { text: txt })
-    })
-
-    new Setting(contentEl)
-      .addButton(button => button
-        .setButtonText('Confirm Undo')
-        .onClick(async (e) => {
-          await this.confirmUndo(undoHistoryInstance)
-          this.close()
-        })
-      )
+    // The previous note comes first, so that the todos are never gone.
+    for (const { file, before, after } of [...changes].reverse())
+      await vault.process(file, (content) => (content === after ? before : content));
+    this.plugin.undoHistory = null;
   }
 
   onClose() {
-    let { contentEl } = this;
-    contentEl.empty();
+    this.contentEl.empty();
   }
 }

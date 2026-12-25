@@ -1,95 +1,52 @@
-# Rollover Daily Todos
+# Rollover Daily Todos (Structured)
 
-[![Build](https://github.com/lumoe/obsidian-rollover-daily-todos/actions/workflows/ci.yml/badge.svg)](https://github.com/lumoe/obsidian-rollover-daily-todos/actions/workflows/ci.yml)
+Moves the open todos of the previous daily note into today's, and keeps their structure: the headings they are under and the items they are nested in.
 
-This Obsidian plugin will rollover any incomplete todo items from the previous daily note (could be yesterday, or a week ago) to today. This is triggered automatically when a new daily note is created via the internal `Daily notes` plugin, or the `Periodic Notes` plugin., It can also be run as a command from the Command Palette.
+A fork of [Rollover Daily Todos](https://github.com/lumoe/obsidian-rollover-daily-todos) by Lukas Mölschl and Matthew Sessions. It has its own plugin id, so Obsidian does not replace it with an update of the original. Turn the original off when you use this one.
 
-![A demo of the plugin working](./demo.gif)
+```markdown
+Yesterday, before             Yesterday, after              Today
 
-## Usage
+# Thoughts                    # Thoughts                    # Thoughts
+A quiet day.                  A quiet day.
+# TODOs                       # TODOs                       # TODOs
+## Work                       ## Work                       ## Work
+- [ ] Release                 - [>] Release                 - [ ] Release
+	- [x] Build                   	- [x] Build                 	- [ ] Test
+	- [ ] Test                                                ## Home
+## Home                                                     - [ ] Water plants
+- [ ] Water plants
+```
 
-### 1. New Daily Note
+## What is different
 
-Just create a new daily note using the `Daily notes` or `Periodic Notes` plugin. The previous day's incomplete todos will be rolled over to today's daily note.
-
-**Note:** Automatic rollover can cause conflicts with other plugins, particularly the Templater plugin. If you're using Templater for your daily notes, it's recommended that you disable automatic rollover in the plugin's settings and instead trigger it manually after creation.
-
-### 2. Command: Manual Rollover Todos Now
-
-You can also open your command palette (CMD+P on macOS) and start typing `roll` to find this command. No matter where you are in Obsidian, the previous day's todos will get rolled forward. There is also a command called `Undo last rollover` which can be run within 2 minutes of a rollover occurring. Both commands are potentially destructive, and the default text element undo command (CMD+Z on macOS) didn't work. Currently only 1 undo is available for use at the moment.
-
-Note that if you create a daily note in the future, and you try to run this command, todos will not be rolled into a future date. They will always be rolled to today's note (if it doesn't exist, nothing will happen), from the chronologically closest (in the past) daily note.
-
-## Requirements
-
-- [ ] You must have either:
-  1. `Daily notes` plugin installed _or_
-  2. `Periodic Notes` plugin installed AND the **Daily Notes** setting toggled on
-- [ ] A Note folder set in one of these plugins. Inside it you must have:
-  1. 2 or more notes
-  2. All notes must be named in the format you use for daily notes (for example `2021-08-29` for `YYYY-MM-DD` )
+- **Headings are kept.** A todo goes below the heading it had. Missing headings are added in the same order, emptied ones are removed from the old note.
+- **Finished subtodos stay** on the day they were done. Their todo stays with them as `[>]`, and moves on without them.
+- **It waits for the template.** The original writes into a new note while other plugins, such as Journals, are still filling it. Then the template can be lost, or the todos. This one waits until the note has not changed for 1.5 seconds.
+- **It can be repeated.** Todos that today's note already has are recognised, even if they were finished or sorted under another heading.
+- **It also works for notes that already exist**, because they were created a day early or on another device. It runs once a day on each device.
+- Todos are added to today's note before they are removed from the old one. Undo refuses to run if one of the notes was changed since.
 
 ## Settings
 
-### 1. Disable automatic rollover
+| Setting | |
+| --- | --- |
+| Todo heading | The heading that holds the todos, such as `# TODOs`. Open todos from elsewhere in the note are collected below it. If empty, every todo goes below the heading it had. |
+| Ignored headings | Todos below these are left alone. |
+| Remove todos from the previous note | Moves instead of copies. Off by default. |
+| Drop empty todos | Checkboxes without text are not rolled over. |
+| Roll over automatically | On by default. Otherwise use the command “Rollover todos now”. |
+| Done status markers | `xX-` by default. `[>]` always counts as finished. |
 
-If you prefer to trigger the rollover of your todos manually, you can use this setting to prevent the plugin from rolling them over when a new note is created.
+Folder and date format come from the core plugin Daily notes, or from Periodic Notes. The previous note is the latest one before today that has more in it than headings.
 
-### 2. Template Heading
+## Install
 
-If you chose a template file to use for new daily notes in `Daily notes > Settings` or `Periodic Notes > Settings`, you will be able to choose a heading for incomplete notes to roll into. Note that incomplete todos are taken from the entire file, regardless of what heading they are under. And they are all rolled into today's daily note, right under the heading of choice.
-
-If you leave this field as blank, or select `None`, then incomplete todos will be rolled onto the end of today's note (for new notes with no template, the end is the beginning of the note).
-
-### 3. Delete todos from previous day
-
-By default, this plugin will actually make a copy of incomplete todos. So if you forgot to wash your dog yesterday, and didn't check it off, then you will have an incomplete checkmark on yesterday's daily note, and a new incomplete checkmark will be rolled into today's daily note. If you use the `Undo last rollover` command, deleted todos will be restored (remember, the `time limit on this is 2 minutes`).
-
-Toggling this setting on will remove incomplete todos from the previous daily note once today's daily note has a copy of them.
-
-### 4. Remove empty todos in rollover
-
-By default, this plugin will roll over anything that has a checkbox, whether it has content or not. Toggling this setting on will ignore empty todos. If you have **#3** from above toggled on, it will also delete empty todos.
-
-### 5. Roll over children of todos
-
-By default, only the actual todos are rolled over. If you add nested Markdown elements beneath your todos, these are not rolled over but stay in place. Toggling this setting on allows for also migrating the nested elements, including ones that are completed.
-
-### 6. Done status markers
-
-By default, the plugin considers checkboxes containing 'x', 'X', or '-' as completed tasks that won't be rolled over. You can customize this by adding any characters that should be considered "done" markers. For example, adding '?+>' would also treat checkboxes like '[?]', '[+]', and '[>]' as completed tasks. This is useful for users of custom status markers like the [Obsidian Tasks](https://publish.obsidian.md/tasks/Introduction) plugin.
-
-The plugin supports Unicode characters, including complex emoji and grapheme clusters, in checkbox content. This means you can use emojis or special Unicode characters as status markers and they will be handled correctly.
-
-## Bugs/Issues
-
-1. Sometimes you will use this plugin, and your unfinished todos will stay in the same spot. These could be formatting issues.
-
-- Regex is used to search for unfinished todos: `/\s*[-*+] \[[^xX-]\].*/g` (or with your custom done markers)
-- At a minimum, they need to look like: `start of line | tabs`-` `[` `]`Your text goes here`
-- If you use spaces instead of tabs at the start of the line, the behavior of the plugin can be inconsistent. Sometimes it'll roll items over, but not delete them from the previous day when you have that option toggled on.
-
-2. Sometimes, if you trigger the `rollover` function too quickly, it will read the state of a file before the new data was saved to disk. For example, if you add a new incomplete todo to yesterday's daily note, and then quickly run the `Rollover Todos Now` command, it may grab the state of the file a second or two before you ran the command. If this happens, just run the `Undo last rollover` command. Wait a second or two, then try rolling over todos again.
-
-For example (no template heading, empty todos toggled on):
-
-```markdown
-You type in:
-
-- [x] Do the dishes
-- [ ] Take out the trash
-
-And then you run the Rollover Todos Now command. Today's daily note might look like:
-
-- [ ] Take out the trash
-
-And the previous day might look like
-
-- [x] Do the dishes
+```sh
+nix develop            # or bring Node.js 24 and pnpm
+pnpm install
+pnpm build
+pnpm install-vault <vault>
 ```
 
-3. There are sometimes conflicts with other plugins that deal with new notes -- particularly the Templater plugin. In these situations, your todos may be removed from your previous note, and then not be saved into your new daily note. The simplest remedy is to disable the automatic rollover, and instead trigger it manually.
-
-## Installation
-
-This plugin can be installed within the `Third-party Plugins` tab within Obsidian
+Then turn the plugin on under Community plugins. `pnpm test` runs the tests.
