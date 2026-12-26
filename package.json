@@ -1,6 +1,6 @@
 {
   "name": "obsidian-rollover-daily-todos",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Moves open todos from the previous daily note to today's and keeps their headings and nesting. A fork of Rollover Daily Todos by Lukas Mölschl and Matthew Sessions.",
   "main": "main.js",
   "scripts": {

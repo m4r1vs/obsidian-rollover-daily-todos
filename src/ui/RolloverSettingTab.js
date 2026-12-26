@@ -33,6 +33,16 @@ export default class RolloverSettingTab extends PluginSettingTab {
       "Roll over automatically",
       "Once a day, as soon as today's note exists. Otherwise only with the command “Rollover todos now”."
     );
+    this.addToggle(
+      "createNote",
+      "Create today's note",
+      "When Obsidian starts and when a new day begins. With Self-hosted LiveSync it syncs first, so that a note from another device is used instead of a second one. Turn off the same options of other plugins: in Journals, creating notes automatically and opening a journal on startup."
+    );
+    this.addToggle(
+      "openOnStartup",
+      "Open today's note on startup",
+      "Once it is there. If you open another note in the meantime, that one stays open."
+    );
     this.addText(
       "doneStatusMarkers",
       "Done status markers",
